@@ -192,3 +192,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\dist\pet.ps1 -SelfTest
 **如何彻底清理？**
 
 先从托盘菜单退出，然后删除整个项目文件夹即可。程序不会在项目目录之外留下运行环境。
+
+## 友链
+
+ [linux.do](https://linux.do) 
