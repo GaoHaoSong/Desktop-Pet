@@ -1,0 +1,12 @@
+{
+  "name": "ikun",
+  "scale": 0.5,
+  "walkSpeed": 72,
+  "alwaysOnTop": true,
+  "startWalking": true,
+  "idleMinSeconds": 3,
+  "idleMaxSeconds": 7,
+  "walkMinSeconds": 4,
+  "walkMaxSeconds": 9,
+  "cursorLookRadius": 460
+}

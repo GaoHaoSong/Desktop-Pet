@@ -1,0 +1,19 @@
+{
+  "appName": "Codex Desktop Pet",
+  "errorTitle": "Codex Desktop Pet failed to start",
+  "menu": {
+    "automaticWalking": "\u81ea\u52a8\u884c\u8d70",
+    "alwaysOnTop": "\u59cb\u7ec8\u7f6e\u9876",
+    "clickThrough": "\u9f20\u6807\u7a7f\u900f",
+    "wave": "\u6325\u624b",
+    "jump": "\u8df3\u8dc3",
+    "think": "\u601d\u8003",
+    "wait": "\u7b49\u5f85",
+    "oops": "\u6cae\u4e27",
+    "review": "\u68c0\u67e5",
+    "size": "\u5927\u5c0f",
+    "resetPosition": "\u91cd\u7f6e\u4f4d\u7f6e",
+    "showHide": "\u663e\u793a / \u9690\u85cf",
+    "exit": "\u9000\u51fa"
+  }
+}

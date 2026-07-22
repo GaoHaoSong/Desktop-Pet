@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    html, body { width: 1536px; height: 2288px; margin: 0; overflow: hidden; background: transparent; }
+    canvas { display: block; width: 1536px; height: 2288px; background: transparent; }
+  </style>
+</head>
+<body>
+  <canvas id="atlas" width="1536" height="2288"></canvas>
+  <script>
+    const canvas = document.getElementById('atlas');
+    const context = canvas.getContext('2d', { alpha: true });
+    const image = new Image();
+    image.onload = () => {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0);
+    };
+    image.src = '../spritesheet.webp';
+  </script>
+</body>
+</html>
