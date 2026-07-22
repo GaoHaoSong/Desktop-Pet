@@ -1,28 +1,60 @@
 # Desktop-Pet
 
-一个免安装、完全本地运行的 Windows 桌面宠物程序，可直接使用 Codex 风格动画图集。动画图集资源可从https://codex-pets.net/进行下载，程序支持自动行走、动作菜单、托盘控制、鼠标穿透、始终置顶和 10% 到 100% 动态缩放，并同时兼容 8×9 标准图集和 8×11 v2 图集。
+一个根据 Codex 宠物动画图集构建的 Windows 桌面宠物项目。它将 Codex 宠物使用的精灵图转换为透明桌面窗口，并可打包成完全离线、单文件运行的 EXE。可用的宠物图集可以从 [codex-pets.net](https://codex-pets.net) 获取，也可以替换为符合格式要求的自制图集。
 
-## 快速开始
+本项目支持自动行走、动作菜单、托盘控制、鼠标穿透、始终置顶、10% 到 100% 动态缩放，以及从宠物第一帧自动生成真彩色 EXE 图标。运行时兼容 Codex 8×9 标准动作图集和 8×11 v2 图集。
 
-双击根目录的 `start-pet.cmd`。它会启动根目录中按配置名称生成的 EXE；如果 EXE 尚未生成，则使用 PowerShell 回退版本。
+> [!IMPORTANT]
+> 这是一个围绕 Codex 宠物图集格式制作的社区项目，不是 OpenAI 或 Codex 官方项目。第三方网站和宠物素材由其各自所有者负责，本项目的 MIT License 不自动覆盖这些资源。
 
-也可以直接运行根目录中按 `name` 生成的成品：
+## 功能
+
+- 兼容 Codex 8×9 标准动作图集。
+- 兼容带 16 个注视方向的 8×11 v2 图集。
+- 支持自动行走、待机和多种交互动作。
+- 通过托盘菜单管理显示、置顶、鼠标穿透、大小和退出。
+- 根据配置名称自动生成 EXE 文件名。
+- 从图集第一帧自动生成多尺寸真彩色文件图标。
+- 将图集、配置和图标全部嵌入 EXE，可单文件分发。
+- 完全本地运行，不联网、不写注册表、不安装服务。
+
+## 快速构建
+
+1. 下载或克隆本仓库。
+2. 将 Codex 宠物图集命名为 `spritesheet.webp`，放在项目根目录。
+3. 按需修改 `dist/pet.config.json` 中的名称、大小和移动参数。
+4. 双击 `build.cmd`。
+5. 等待转换、校验和编译完成。
+
+构建成功后，根目录会按配置中的 `name` 生成独立 EXE：
 
 ```text
 <name>.exe
 ```
 
-退出时，在系统托盘图标上点击右键并选择“退出”。程序不会写入注册表、安装服务或创建开机启动项。
+每次构建都会重新读取根目录的 `spritesheet.webp`，执行以下流程：
+
+```text
+WebP 转换 -> 图集校验 -> 图标生成 -> 配置嵌入 -> EXE 编译
+```
 
 ## 运行环境
 
-| 使用方式 | 所需环境 |
-| --- | --- |
-| 直接运行 EXE | Windows 10/11；系统自带的 .NET Framework 4.x |
+| 使用方式            | 所需环境                                                     |
+| ------------------- | ------------------------------------------------------------ |
+| 直接运行 EXE        | Windows 10/11；系统自带的 .NET Framework 4.x                 |
 | PowerShell 回退版本 | Windows PowerShell 5.1；Microsoft Edge 仅在首次转换图集时使用 |
-| 从源码构建 | Windows PowerShell 5.1、Microsoft Edge、系统自带的 .NET Framework C# 编译器 |
+| 从源码构建          | Windows PowerShell 5.1、Microsoft Edge、系统自带的 .NET Framework C# 编译器 |
 
 支持 32 位和 64 位 Windows，构建目标为 AnyCPU。项目不依赖 Python、Node.js、Visual Studio、网络服务或第三方全局运行库，所有项目文件都保存在当前目录中。
+
+## 运行构建产物
+
+构建完成后，可以直接双击根目录的 `<name>.exe`，也可以使用 `start-pet.cmd`。启动脚本会读取当前构建记录；如果 EXE 不存在，则回退到 PowerShell 版本。
+
+单独复制 EXE 到其他 Windows 电脑也可以运行，因为宠物图集、构建时配置、中文菜单和文件图标都已嵌入其中。目标电脑只需要 Windows 10/11 和系统自带的 .NET Framework 4.x。
+
+退出时，在系统托盘图标上点击右键并选择“退出”。
 
 ## 操作说明
 
@@ -49,16 +81,16 @@
 
 运行配置位于 `dist/pet.config.json`，修改后重启程序生效。
 
-| 配置项 | 说明 | 示例 |
-| --- | --- | --- |
-| `name` | 窗口、托盘和生成的 EXE 文件名 | `My Desktop Pet` |
-| `scale` | 启动大小，范围 0.1 到 1.0 | `0.8` |
-| `walkSpeed` | 自动行走速度 | `72` |
-| `alwaysOnTop` | 启动时始终置顶 | `true` |
-| `startWalking` | 启动时自动行走 | `true` |
-| `idleMinSeconds` / `idleMaxSeconds` | 随机待机时长范围 | `3` / `7` |
-| `walkMinSeconds` / `walkMaxSeconds` | 随机行走时长范围 | `4` / `9` |
-| `cursorLookRadius` | 鼠标注视触发距离 | `460` |
+| 配置项                              | 说明                          | 示例             |
+| ----------------------------------- | ----------------------------- | ---------------- |
+| `name`                              | 窗口、托盘和生成的 EXE 文件名 | `My Desktop Pet` |
+| `scale`                             | 启动大小，范围 0.1 到 1.0     | `0.8`            |
+| `walkSpeed`                         | 自动行走速度                  | `72`             |
+| `alwaysOnTop`                       | 启动时始终置顶                | `true`           |
+| `startWalking`                      | 启动时自动行走                | `true`           |
+| `idleMinSeconds` / `idleMaxSeconds` | 随机待机时长范围              | `3` / `7`        |
+| `walkMinSeconds` / `walkMaxSeconds` | 随机行走时长范围              | `4` / `9`        |
+| `cursorLookRadius`                  | 鼠标注视触发距离              | `460`            |
 
 托盘中调整的大小只影响当前运行；修改 `scale` 才会改变下次启动的默认大小。
 
@@ -68,10 +100,10 @@
 
 两种支持布局：
 
-| 布局 | 原图尺寸 | 内容 | 鼠标注视 |
-| --- | --- | --- | --- |
-| Codex 标准 8×9 | `1536×1872` | 9 行标准动作 | 不支持 |
-| Codex v2 8×11 | `1536×2288` | 9 行标准动作和 16 个方向 | 支持 |
+| 布局           | 原图尺寸    | 内容                     | 鼠标注视 |
+| -------------- | ----------- | ------------------------ | -------- |
+| Codex 标准 8×9 | `1536×1872` | 9 行标准动作             | 不支持   |
+| Codex v2 8×11  | `1536×2288` | 9 行标准动作和 16 个方向 | 支持     |
 
 两种布局均为 8 列，每格 `192×208`。前 9 行依次为待机、向右移动、向左移动、挥手、跳跃、失败、等待、思考和检查；未使用格子必须完全透明。
 
@@ -84,10 +116,6 @@
 3. 脚本会强制重新转换并校验图集，从第一帧生成文件图标，然后按 `dist/pet.config.json` 的 `name` 在根目录生成 EXE。
 
 重建时会自动关闭当前项目中正在运行的 EXE，不会影响其他目录里的副本。
-
-### 临时覆盖
-
-将合格的 `1536×2288` PNG 命名为 `spritesheet.png` 并放到 `dist/`。EXE 会优先使用它；删除该文件后恢复使用内嵌图集。8×9 WebP 请使用上面的重新嵌入流程，转换器会保留原比例并补透明画布，不会拉伸角色。
 
 ## 构建与验证
 
@@ -119,19 +147,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\dist\pet.ps1 -SelfTest
 
 ```text
 .
-|-- .gitattributes                 Git 文本换行与二进制文件规则
-|-- .gitignore                     忽略生成物、日志和临时文件
 |-- README.md                      使用、配置、构建和发布说明
-|-- LICENSE                        源代码 MIT License
-|-- CONTRIBUTING.md                贡献流程与代码修改要求
-|-- SECURITY.md                    漏洞报告方式与安全边界
-|-- ASSET_LICENSE.md               宠物图集的独立版权说明
 |-- build.cmd                      唯一构建入口：转换、校验、生成图标和 EXE
 |-- start-pet.cmd                  启动当前构建出的 EXE；缺失时启动回退版本
 |-- spritesheet.webp               便于直接替换的原始宠物图集
 |-- <name>.exe                     按配置名称生成的独立成品（生成文件）
 |-- assets/
-|   `-- generated/                 构建缓存目录（生成目录，不提交）
+|   `-- generated/                 构建缓存目录（生成目录）
 |       |-- spritesheet.png        WebP 转换后的 1536×2288 PNG
 |       `-- pet.ico                从第一帧生成的多尺寸真彩色图标
 |-- dist/
@@ -139,7 +161,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\dist\pet.ps1 -SelfTest
 |   |-- locale.zh-CN.json          PowerShell 回退版本的中文菜单文本
 |   |-- pet.ps1                    无 EXE 时可运行的 PowerShell 回退程序
 |   |-- start-pet.vbs              隐藏 PowerShell 控制台窗口的启动器
-|   `-- active-exe-name.txt        当前 EXE 文件名（构建生成，不提交）
+|   `-- active-exe-name.txt        当前 EXE 文件名（构建生成）
 |-- scripts/
 |   |-- setup.ps1                  调用 Edge 将 WebP 转换为透明 PNG
 |   |-- validate-pet.ps1           校验尺寸、透明格和 8×9/8×11 布局
@@ -152,29 +174,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\dist\pet.ps1 -SelfTest
 ```
 
 其中标记为“生成”的文件可以随时删除；再次运行 `build.cmd` 会重新创建。发布给普通用户时只需要根目录的 `<name>.exe`，其他文件仅用于配置覆盖、源码开发和重新构建。
-
-## 开源协作
-
-- 代码许可：见 [LICENSE](LICENSE)。
-- 贡献代码：见 [CONTRIBUTING.md](CONTRIBUTING.md)。
-- 安全问题：见 [SECURITY.md](SECURITY.md)。
-- 图集与角色版权：见 [ASSET_LICENSE.md](ASSET_LICENSE.md)。
-
-提交源码时不要包含 `assets/generated/`、根目录 EXE、构建日志、Crashpad 或临时校验报告。根目录 `.gitignore` 已覆盖这些文件。
-
-## 发布建议
-
-源码仓库建议提交 `src/`、`scripts/`、`tools/`、配置模板和文档；构建出的 `<name>.exe` 可放在 GitHub Releases 中供普通用户下载。单独复制 EXE 也能运行，因为默认图集和构建时的配置都已嵌入其中；EXE 同目录或项目 `dist/` 中的 `pet.config.json` 仍可覆盖内嵌配置。
-
-发布前建议完成以下检查：
-
-1. 确认 `spritesheet.webp` 的来源和再分发许可。
-2. 更新 `dist/pet.config.json` 中的名称与默认行为。
-3. 运行 `build.cmd` 并确认图集校验通过。
-4. 运行 EXE 和 PowerShell 回退版本自检。
-5. 将源码提交到仓库，将生成的 EXE 上传到 Releases。
-
-代码采用 MIT License，详见 [LICENSE](LICENSE)。宠物图集属于独立美术素材，许可边界见 [ASSET_LICENSE.md](ASSET_LICENSE.md)。
 
 ## 常见问题
 
