@@ -18,6 +18,12 @@
 - 将图集、配置和图标全部嵌入 EXE，可单文件分发。
 - 完全本地运行，不联网、不写注册表、不安装服务。
 
+## 截图
+
+<img width="1038" height="512" alt="动画1" src="https://github.com/user-attachments/assets/eae0f93c-fc9b-4a20-99ff-87849b3c2eb1" />
+
+
+
 ## 快速构建
 
 1. 下载或克隆本仓库。
