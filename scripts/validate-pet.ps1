@@ -7,7 +7,6 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
 $expectedFrames = @(6, 8, 8, 4, 5, 8, 6, 6, 6, 8, 8)
-$extendedNeutralLookFrame = @(0, 6)
 $errors = New-Object System.Collections.Generic.List[string]
 $visibleCells = New-Object 'bool[,]' 11, 8
 $source = $null
@@ -52,7 +51,7 @@ try {
     for ($row = 0; $row -lt 11; $row++) {
         for ($column = 0; $column -lt 8; $column++) {
             $shouldBeVisibleV1 = $row -lt 9 -and $column -lt $expectedFrames[$row]
-            $shouldBeVisibleV2 = $column -lt $expectedFrames[$row] -or ($row -eq $extendedNeutralLookFrame[0] -and $column -eq $extendedNeutralLookFrame[1])
+            $shouldBeVisibleV2 = $column -lt $expectedFrames[$row]
             if ($visibleCells[$row, $column] -ne $shouldBeVisibleV1) { $isV1Compatible = $false }
             if ($visibleCells[$row, $column] -ne $shouldBeVisibleV2) { $isV2Compatible = $false }
         }
@@ -61,7 +60,7 @@ try {
     if (-not $isV1Compatible -and -not $isV2Compatible) {
         for ($row = 0; $row -lt 11; $row++) {
             for ($column = 0; $column -lt 8; $column++) {
-                $shouldBeVisible = $column -lt $expectedFrames[$row] -or ($row -eq $extendedNeutralLookFrame[0] -and $column -eq $extendedNeutralLookFrame[1])
+                $shouldBeVisible = $column -lt $expectedFrames[$row]
                 if ($shouldBeVisible -and -not $visibleCells[$row, $column]) { [void]$errors.Add("Required cell row $row column $column is empty.") }
                 if (-not $shouldBeVisible -and $visibleCells[$row, $column]) { [void]$errors.Add("Unused cell row $row column $column is not transparent.") }
             }
