@@ -156,6 +156,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\dist\pet.ps1 -SelfTest
 
 ```text
 .
+|-- CHANGELOG.md                   项目变更记录
 |-- README.md                      使用、配置、构建和发布说明
 |-- build.cmd                      唯一构建入口：转换、校验、生成图标和 EXE
 |-- start-pet.cmd                  启动当前构建出的 EXE；缺失时启动回退版本
@@ -201,6 +202,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\dist\pet.ps1 -SelfTest
 **如何彻底清理？**
 
 先从托盘菜单关闭“开机启动”，再退出程序并删除整个项目文件夹即可。未启用开机启动时，程序不会在项目目录之外留下运行环境。
+
+**如何确认开机启动已设置？**
+
+不需要重启，勾选托盘菜单中的“开机启动”后，在 PowerShell 中执行以下命令：
+
+```powershell
+$startup = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name CodexDesktopPet -ErrorAction SilentlyContinue
+if ($startup) { "已设置：$($startup.CodexDesktopPet)" } else { '未设置' }
+```
+
+输出的路径应指向当前使用的 EXE，例如桌面上的 `谢谢.exe`。
 
 ## 友链
 
