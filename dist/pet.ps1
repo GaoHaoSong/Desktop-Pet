@@ -119,6 +119,7 @@ public static class PetNativeMethods
     $script:WalkingEnabled = [bool]$config.startWalking
     $script:WalkDirection = -1
     $script:Dragging = $false
+    $script:DragLastLeft = 0.0
     $script:ClickThrough = $false
     $script:WindowHandle = [IntPtr]::Zero
     $script:JumpBaseTop = 0.0
@@ -242,9 +243,13 @@ public static class PetNativeMethods
         param($sender, $eventArgs)
         if ($eventArgs.ClickCount -ge 2) { Start-PetAction -Name 'jump' -Loops 1; return }
         $script:Dragging = $true
-        $window.DragMove()
-        $script:Dragging = $false
-        $script:ModeDeadline = [DateTime]::UtcNow.AddSeconds(4)
+        $script:DragLastLeft = $window.Left
+        try { $window.DragMove() }
+        finally {
+            $script:Dragging = $false
+            if (-not $script:WalkingEnabled) { Start-IdleMode }
+            else { $script:ModeDeadline = [DateTime]::UtcNow.AddSeconds(4) }
+        }
     })
     $window.Add_MouseRightButtonUp({ $contextMenu.IsOpen = $true })
 
@@ -323,7 +328,16 @@ public static class PetNativeMethods
             $script:NextFrameAt = $now.AddMilliseconds($animation.Durations[$script:FrameIndex])
         }
 
-        if (($script:CurrentAnimation -eq 'right' -or $script:CurrentAnimation -eq 'left') -and -not $script:Dragging) {
+        if ($script:Dragging) {
+            $dragDelta = $window.Left - $script:DragLastLeft
+            if ([Math]::Abs($dragDelta) -ge 0.5) {
+                if ($dragDelta -gt 0) { $script:WalkDirection = 1 } else { $script:WalkDirection = -1 }
+                $dragAnimation = if ($script:WalkDirection -gt 0) { 'right' } else { 'left' }
+                if ($script:CurrentAnimation -ne $dragAnimation) { Set-PetAnimation -Name $dragAnimation -Loops -1 }
+            }
+            $script:DragLastLeft = $window.Left
+        }
+        elseif ($script:WalkingEnabled -and ($script:CurrentAnimation -eq 'right' -or $script:CurrentAnimation -eq 'left')) {
             $workArea = [System.Windows.SystemParameters]::WorkArea
             $window.Left += $script:WalkDirection * ([double]$config.walkSpeed) * $elapsed
             if ($window.Left -le $workArea.Left) {
@@ -338,7 +352,7 @@ public static class PetNativeMethods
             }
         }
 
-        if ($now -ge $script:ModeDeadline) {
+        if (-not $script:Dragging -and $now -ge $script:ModeDeadline) {
             if ($script:CurrentAnimation -eq 'idle' -and $script:WalkingEnabled) { Start-WalkMode }
             elseif ($script:CurrentAnimation -eq 'left' -or $script:CurrentAnimation -eq 'right') { Start-IdleMode }
         }

@@ -121,6 +121,7 @@ namespace CodexDesktopPet
         private bool walkingEnabled;
         private bool hasLookDirections;
         private bool dragging;
+        private double dragLastLeft;
         private double scale;
         private DateTime nextFrameAt;
         private DateTime modeDeadline;
@@ -451,7 +452,18 @@ namespace CodexDesktopPet
                 nextFrameAt = now.AddMilliseconds(animation.Durations[frameIndex]);
             }
 
-            if ((currentAnimation == "right" || currentAnimation == "left") && !dragging)
+            if (dragging)
+            {
+                double dragDelta = window.Left - dragLastLeft;
+                if (Math.Abs(dragDelta) >= 0.5)
+                {
+                    walkDirection = dragDelta > 0 ? 1 : -1;
+                    string dragAnimation = walkDirection > 0 ? "right" : "left";
+                    if (currentAnimation != dragAnimation) SetAnimation(dragAnimation, -1);
+                }
+                dragLastLeft = window.Left;
+            }
+            else if (walkingEnabled && (currentAnimation == "right" || currentAnimation == "left"))
             {
                 Rect work = SystemParameters.WorkArea;
                 window.Left += walkDirection * walkSpeed * elapsed;
@@ -459,7 +471,7 @@ namespace CodexDesktopPet
                 else if (window.Left + window.Width >= work.Right) { window.Left = work.Right - window.Width; walkDirection = -1; SetAnimation("left", -1); }
             }
 
-            if (now >= modeDeadline)
+            if (!dragging && now >= modeDeadline)
             {
                 if (currentAnimation == "idle" && walkingEnabled) StartWalk();
                 else if (currentAnimation == "left" || currentAnimation == "right") StartIdle();
@@ -485,9 +497,14 @@ namespace CodexDesktopPet
         {
             if (args.ClickCount >= 2) { StartAction("jump", 1); return; }
             dragging = true;
-            window.DragMove();
-            dragging = false;
-            modeDeadline = DateTime.UtcNow.AddSeconds(4);
+            dragLastLeft = window.Left;
+            try { window.DragMove(); }
+            finally
+            {
+                dragging = false;
+                if (!walkingEnabled) StartIdle();
+                else modeDeadline = DateTime.UtcNow.AddSeconds(4);
+            }
         }
 
         private void OnClosed(object sender, EventArgs args)
