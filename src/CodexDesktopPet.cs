@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Microsoft.Win32;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -60,6 +61,8 @@ namespace CodexDesktopPet
         public const string AutomaticWalking = "\u81ea\u52a8\u884c\u8d70";
         public const string AlwaysOnTop = "\u59cb\u7ec8\u7f6e\u9876";
         public const string ClickThrough = "\u9f20\u6807\u7a7f\u900f";
+        public const string StartWithWindows = "\u5f00\u673a\u542f\u52a8";
+        public const string StartupErrorTitle = "\u5f00\u673a\u542f\u52a8\u8bbe\u7f6e\u5931\u8d25";
         public const string Wave = "\u6325\u624b";
         public const string Jump = "\u8df3\u8dc3";
         public const string Think = "\u601d\u8003";
@@ -88,6 +91,8 @@ namespace CodexDesktopPet
     {
         private const int CellWidth = 192;
         private const int CellHeight = 208;
+        private const string StartupRegistryPath = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+        private const string StartupRegistryValueName = "CodexDesktopPet";
 
         private readonly bool selfTest;
         private readonly string baseDirectory;
@@ -102,6 +107,7 @@ namespace CodexDesktopPet
         private readonly double walkMin;
         private readonly double walkMax;
         private readonly double lookRadius;
+        private readonly string executablePath;
 
         private Application application;
         private Window window;
@@ -111,6 +117,7 @@ namespace CodexDesktopPet
         private Forms.ToolStripMenuItem trayWalkingItem;
         private Forms.ToolStripMenuItem trayTopmostItem;
         private Forms.ToolStripMenuItem trayClickThroughItem;
+        private Forms.ToolStripMenuItem trayStartupItem;
         private readonly List<Forms.ToolStripMenuItem> traySizeItems = new List<Forms.ToolStripMenuItem>();
         private DispatcherTimer selfTestTimer;
         private IntPtr windowHandle;
@@ -132,6 +139,7 @@ namespace CodexDesktopPet
         {
             this.selfTest = selfTest;
             baseDirectory = AppDomain.CurrentDomain.BaseDirectory;
+            executablePath = GetExecutablePath();
             Dictionary<string, object> config = ReadConfig();
             appName = ReadString(config, "name", Labels.AppName);
             scale = ReadNumber(config, "scale", 0.78);
@@ -278,6 +286,7 @@ namespace CodexDesktopPet
             trayWalkingItem = new Forms.ToolStripMenuItem(Labels.AutomaticWalking) { CheckOnClick = true, Checked = walkingEnabled };
             trayTopmostItem = new Forms.ToolStripMenuItem(Labels.AlwaysOnTop) { CheckOnClick = true, Checked = window.Topmost };
             trayClickThroughItem = new Forms.ToolStripMenuItem(Labels.ClickThrough) { CheckOnClick = true };
+            trayStartupItem = new Forms.ToolStripMenuItem(Labels.StartWithWindows) { CheckOnClick = true, Checked = IsStartupEnabled() };
             Forms.ToolStripMenuItem size = new Forms.ToolStripMenuItem(Labels.Size);
             for (int percent = 10; percent <= 100; percent += 10)
             {
@@ -294,6 +303,7 @@ namespace CodexDesktopPet
             tray.Items.Add(trayWalkingItem);
             tray.Items.Add(trayTopmostItem);
             tray.Items.Add(trayClickThroughItem);
+            tray.Items.Add(trayStartupItem);
             tray.Items.Add(new Forms.ToolStripSeparator());
             tray.Items.Add(size);
             tray.Items.Add(reset);
@@ -306,8 +316,74 @@ namespace CodexDesktopPet
             trayWalkingItem.Click += delegate { walkingEnabled = trayWalkingItem.Checked; if (!walkingEnabled) StartIdle(); };
             trayTopmostItem.Click += delegate { window.Topmost = trayTopmostItem.Checked; };
             trayClickThroughItem.Click += delegate { SetClickThrough(trayClickThroughItem.Checked); };
+            trayStartupItem.Click += OnStartupItemClick;
             reset.Click += delegate { ResetPosition(); };
             exit.Click += delegate { window.Close(); };
+        }
+
+        private void OnStartupItemClick(object sender, EventArgs args)
+        {
+            bool enabled = trayStartupItem.Checked;
+            try
+            {
+                SetStartupEnabled(enabled);
+            }
+            catch (Exception error)
+            {
+                trayStartupItem.Checked = !enabled;
+                MessageBox.Show(error.Message, Labels.StartupErrorTitle, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private bool IsStartupEnabled()
+        {
+            using (RegistryKey key = Registry.CurrentUser.OpenSubKey(StartupRegistryPath, false))
+            {
+                if (key == null) return false;
+                object value = key.GetValue(StartupRegistryValueName);
+                return string.Equals(UnquoteStartupPath(value), executablePath, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        private void SetStartupEnabled(bool enabled)
+        {
+            if (enabled)
+            {
+                using (RegistryKey key = Registry.CurrentUser.CreateSubKey(StartupRegistryPath))
+                {
+                    if (key == null) throw new InvalidOperationException("\u65e0\u6cd5\u6253\u5f00\u5f53\u524d\u7528\u6237\u7684\u542f\u52a8\u9879\u8bbe\u7f6e\u3002");
+                    key.SetValue(StartupRegistryValueName, QuoteStartupPath(executablePath), RegistryValueKind.String);
+                }
+                return;
+            }
+
+            using (RegistryKey key = Registry.CurrentUser.OpenSubKey(StartupRegistryPath, true))
+            {
+                if (key != null) key.DeleteValue(StartupRegistryValueName, false);
+            }
+        }
+
+        private static string GetExecutablePath()
+        {
+            string path = System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName;
+            if (string.IsNullOrEmpty(path)) path = Assembly.GetExecutingAssembly().Location;
+            return Path.GetFullPath(path);
+        }
+
+        private static string QuoteStartupPath(string path)
+        {
+            return "\"" + path.Replace("\"", "\\\"") + "\"";
+        }
+
+        private static string UnquoteStartupPath(object value)
+        {
+            string path = value == null ? string.Empty : Convert.ToString(value).Trim();
+            if (path.Length >= 2 && path[0] == '"' && path[path.Length - 1] == '"')
+            {
+                path = path.Substring(1, path.Length - 2).Replace("\\\"", "\"");
+            }
+            try { return Path.GetFullPath(path); }
+            catch { return path; }
         }
 
         private static MenuItem Item(string text)
